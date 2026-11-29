@@ -5,22 +5,18 @@ import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import org.json.JSONObject
 
-/**
- * Lê as notificações. Só guarda/envia as candidatas (palavras-chave no pacote,
- * título ou texto). Tudo o resto é ignorado logo e não fica registado.
- * Não reconhece pagamentos — só captura.
- */
 class CaptureListenerService : NotificationListenerService() {
 
-    override fun onListenerConnected() {
-        Sender.flushAsync(this)
+    companion object {
+        const val MCX = "com.sibsint.mcxwallet"
     }
 
+    override fun onListenerConnected() { Sender.flushAsync(this) }
+
     override fun onNotificationPosted(sbn: StatusBarNotification) {
+        if (sbn.packageName != MCX) return            // só Multicaixa Express
         val cfg = Config(this)
         if (!cfg.discoveryOn) return
-        if (sbn.packageName == packageName) return
-
         val n = sbn.notification ?: return
         if (n.flags and Notification.FLAG_GROUP_SUMMARY != 0) return
 
@@ -28,17 +24,17 @@ class CaptureListenerService : NotificationListenerService() {
         val title = ex.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty()
         val text = ex.getCharSequence(Notification.EXTRA_TEXT)?.toString().orEmpty()
         val big = ex.getCharSequence(Notification.EXTRA_BIG_TEXT)?.toString().orEmpty()
+        val full = if (big.isNotBlank()) big else text
 
-        val haystack = "${sbn.packageName} $title $text $big".lowercase()
-        if (cfg.keywords.none { haystack.contains(it) }) return   // não é candidata: ignora
+        if (full.contains("efetuada", ignoreCase = true)) return   // dinheiro enviado: ignora
 
         val item = JSONObject()
             .put("device_id", cfg.deviceId)
             .put("source", "notification")
             .put("package", sbn.packageName)
             .put("title", title.take(1000))
-            .put("text", text.take(4000))
-            .put("big_text", if (big == text) "" else big.take(4000))
+            .put("text", full.take(4000))
+            .put("big_text", "")
             .put("posted_at", sbn.postTime)
 
         Sender.enqueue(this, item)

@@ -180,8 +180,30 @@ class MainActivity : Activity() {
         setContentView(root)
     }
 
-    // ================= ecrã principal =================
+    // ================= bloqueio =================
     private fun openMain() {
+        if (cfg.apiKey.isEmpty()) { buildMain(); return }
+        http("GET", "/api/app/bill") { code, out ->
+            if (code == 200 && JSONObject(out).optString("estado") != "Ativa") showBlocked(JSONObject(out))
+            else buildMain()
+        }
+    }
+
+    private fun showBlocked(b: JSONObject) {
+        timer?.cancel()
+        val p = page().apply { gravity = Gravity.CENTER; setPadding(dp(24), dp(60), dp(24), dp(24)) }
+        p.addView(logo())
+        p.addView(txt("Licença ${b.optString("estado").lowercase()}", 22f, RED, true).apply { gravity = Gravity.CENTER }, lp(24))
+        p.addView(txt("Para continuar a receber pagamentos, paga a mensalidade.", 15f, GREY).apply { gravity = Gravity.CENTER }, lp(8))
+        p.addView(txt("${b.optString("em_divida")} Kz", 32f, GOLD, true).apply { gravity = Gravity.CENTER; setShadowLayer(16f, 0f, 0f, GOLD) }, lp(16))
+        val extra = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        extra.addView(goldButton("Pagar agora com Multicaixa Express") { payBill(extra) }, lp(16))
+        p.addView(extra)
+        setContentView(ScrollView(this).apply { metalBg(this); isFillViewport = true; addView(p) })
+    }
+
+    // ================= ecrã principal =================
+    private fun buildMain() {
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         metalBg(root)
         val head = LinearLayout(this).apply {
@@ -263,6 +285,7 @@ class MainActivity : Activity() {
         http("GET", "/api/app/payments") { code, out ->
             when (code) {
                 200 -> { val o = JSONObject(out); setStatus(o.optBoolean("ativo") && cfg.discoveryOn); done(o, "") }
+                402 -> openMain()
                 -1 -> done(null, "Sem internet. Tenta de novo.")
                 401 -> done(null, "Ativa a app com o teu código em Definições")
                 else -> done(null, detail(out))
@@ -343,10 +366,13 @@ class MainActivity : Activity() {
             box.addView(View(this).apply { setBackgroundColor(EDGE) }, LinearLayout.LayoutParams(-1, dp(1)).apply { topMargin = dp(8); bottomMargin = dp(8) })
             box.addView(txt("Conta deste mês", 16f, LIGHT, true))
             box.addView(line("Mensalidade", "${b.optString("mensalidade")} Kz"))
-            box.addView(line("Recebido no mês", "${b.optString("recebido")} Kz"))
-            val pc = b.optDouble("percent").let { if (it % 1.0 == 0.0) it.toInt().toString() else it.toString() }
-            box.addView(line("Comissão ($pc%)", "${b.optString("comissao")} Kz"))
-            box.addView(line("Total do mês", "${b.optString("total")} Kz"))
+            val pcv = b.optDouble("percent", 0.0)
+            if (pcv > 0) {
+                box.addView(line("Recebido no mês", "${b.optString("recebido")} Kz"))
+                val pc = if (pcv % 1.0 == 0.0) pcv.toInt().toString() else pcv.toString()
+                box.addView(line("Comissão ($pc%)", "${b.optString("comissao")} Kz"))
+                box.addView(line("Total do mês", "${b.optString("total")} Kz"))
+            }
             box.addView(line("Já pago", "${b.optString("pago")} Kz", GREEN))
             box.addView(txt("A pagar", 15f, GREY), lp(10))
             box.addView(txt("${b.optString("em_divida")} Kz", 30f, GOLD, true).apply { setShadowLayer(16f, 0f, 0f, GOLD) })
@@ -375,7 +401,7 @@ class MainActivity : Activity() {
             card.addView(txt("${o.optString("pagar")} Kz", 28f, GOLD, true))
             val left = txt("", 15f, Color.WHITE, true); card.addView(left, lp(10))
             extra.addView(card, lp(14))
-            extra.addView(goldButton("Já paguei — atualizar") { selectTab(2) }, lp(12))
+            extra.addView(goldButton("Já paguei — atualizar") { openMain() }, lp(12))
             timer?.cancel()
             timer = object : CountDownTimer(o.optLong("segundos", 600) * 1000, 1000) {
                 override fun onTick(ms: Long) { val s = ms / 1000; left.text = "Tempo: %02d:%02d".format(s / 60, s % 60) }

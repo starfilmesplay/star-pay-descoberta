@@ -40,7 +40,7 @@ class MainActivity : Activity() {
     private val GREEN = Color.parseColor("#22C55E")
     private val RED = Color.parseColor("#FF6B6B")
     private val GREY = Color.parseColor("#AFC0E4")
-    private val DEFAULT_URL = "https://marcaltv.starfilmesplay.online/starpay"
+    private val DEFAULT_URL = "https://pay.starfilmesplay.online"
 
     private lateinit var content: FrameLayout
     private lateinit var statusLbl: TextView
@@ -50,7 +50,7 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         cfg = Config(this)
-        if (cfg.serverUrl.isEmpty()) cfg.serverUrl = DEFAULT_URL
+        cfg.serverUrl = DEFAULT_URL
         window.statusBarColor = DARK
         window.navigationBarColor = DARK
         showPin()
@@ -399,7 +399,7 @@ class MainActivity : Activity() {
             card.addView(txt(o.optString("numero"), 24f, LIGHT, true))
             card.addView(txt("Valor exato", 14f, GREY), lp(8))
             card.addView(txt("${o.optString("pagar")} Kz", 28f, GOLD, true))
-            val left = txt("", 15f, Color.WHITE, true); card.addView(left, lp(10))
+            val left = txt("", 26f, Color.WHITE, true); card.addView(left, lp(10))
             extra.addView(card, lp(14))
             extra.addView(goldButton("Já paguei — atualizar") { openMain() }, lp(12))
             timer?.cancel()

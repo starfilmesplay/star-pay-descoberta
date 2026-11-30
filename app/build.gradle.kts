@@ -15,6 +15,19 @@ android {
         versionName = "0.1-descoberta"
     }
 
+    signingConfigs {
+        getByName("debug") {
+            val ks = file("starpay.p12")
+            if (ks.exists()) {
+                storeFile = ks
+                storePassword = System.getenv("SP_KEY_PASS")
+                keyAlias = "starpay"
+                keyPassword = System.getenv("SP_KEY_PASS")
+                storeType = "pkcs12"
+            }
+        }
+    }
+
     buildTypes {
         release { isMinifyEnabled = false }
     }

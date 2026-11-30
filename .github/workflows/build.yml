@@ -1,4 +1,4 @@
-name: Compilar APK (Star Pay Descoberta)
+name: Compilar Star Pay (APK + AAB)
 
 on:
   push:
@@ -17,10 +17,14 @@ jobs:
         with:
           gradle-version: "8.7"
       - run: echo "${{ secrets.SP_KEYSTORE_B64 }}" | base64 -d > app/starpay.p12
-      - run: gradle assembleDebug --no-daemon
+      - run: gradle assembleDebug bundleRelease --no-daemon
         env:
           SP_KEY_PASS: ${{ secrets.SP_KEY_PASS }}
       - uses: actions/upload-artifact@v4
         with:
-          name: star-pay-descoberta-apk
+          name: star-pay-apk
           path: app/build/outputs/apk/debug/*.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: star-pay-aab-playstore
+          path: app/build/outputs/bundle/release/*.aab

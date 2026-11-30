@@ -8,16 +8,25 @@ android {
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "ao.starfilmes.paydescoberta"
+        applicationId = "ao.starfilmes.starpay"
         minSdk = 24
         targetSdk = 34
         versionCode = 1
-        versionName = "0.1-descoberta"
+        versionName = "1.0"
     }
 
     signingConfigs {
+        val ks = file("starpay.p12")
         getByName("debug") {
-            val ks = file("starpay.p12")
+            if (ks.exists()) {
+                storeFile = ks
+                storePassword = System.getenv("SP_KEY_PASS")
+                keyAlias = "starpay"
+                keyPassword = System.getenv("SP_KEY_PASS")
+                storeType = "pkcs12"
+            }
+        }
+        create("release") {
             if (ks.exists()) {
                 storeFile = ks
                 storePassword = System.getenv("SP_KEY_PASS")
@@ -29,7 +38,10 @@ android {
     }
 
     buildTypes {
-        release { isMinifyEnabled = false }
+        release {
+            isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName("release")
+        }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
